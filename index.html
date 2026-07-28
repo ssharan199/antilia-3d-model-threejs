@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antilia — Interactive 3D | 27 Floors</title>
+<style>
+  :root{
+    --panel-bg: rgba(10,14,22,.78);
+    --panel-border: rgba(255,255,255,.12);
+    --accent: #f5b942;
+    --text: #eef2f7;
+    --muted: #9aa7b5;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0e16;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+
+  .panel{
+    position:fixed;backdrop-filter:blur(14px);background:var(--panel-bg);
+    border:1px solid var(--panel-border);border-radius:14px;padding:14px 16px;
+    box-shadow:0 8px 32px rgba(0,0,0,.45);z-index:10;
+  }
+  #hud-title{top:16px;left:16px;max-width:280px}
+  #hud-title h1{font-size:20px;letter-spacing:3px;font-weight:800;color:var(--accent)}
+  #hud-title .sub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:1px}
+  #hud-title .stats{display:flex;gap:14px;margin-top:10px}
+  #hud-title .stat b{display:block;font-size:16px;color:#fff}
+  #hud-title .stat span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+  #scenes{top:150px;left:16px;width:240px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 260px);overflow-y:auto}
+  #scenes h3, #layers h3{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
+  .scene-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:rgba(255,255,255,.05);border:1px solid transparent;color:var(--text);
+    padding:8px 10px;border-radius:9px;cursor:pointer;font-size:12.5px;transition:.15s;
+  }
+  .scene-btn:hover{background:rgba(255,255,255,.12)}
+  .scene-btn.active{background:rgba(245,185,66,.16);border-color:rgba(245,185,66,.5);color:var(--accent)}
+  .scene-btn .num{
+    min-width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.1);
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  }
+  .scene-btn.active .num{background:var(--accent);color:#14100a}
+
+  #layers{top:16px;right:16px;width:210px}
+  #layers label{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 2px;cursor:pointer;user-select:none}
+  #layers label:hover{color:var(--accent)}
+  #layers input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+  #controls-row{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:10}
+  .ctl-btn{
+    backdrop-filter:blur(14px);background:var(--panel-bg);border:1px solid var(--panel-border);
+    color:var(--text);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:12.5px;transition:.15s;
+  }
+  .ctl-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .ctl-btn.on{background:rgba(245,185,66,.16);border-color:rgba(245,185,66,.5);color:var(--accent)}
+
+  #caption{
+    position:fixed;bottom:74px;left:50%;transform:translateX(-50%);max-width:640px;
+    width:min(640px, calc(100% - 40px));text-align:center;z-index:9;pointer-events:none;
+  }
+  #caption .inner{
+    display:inline-block;backdrop-filter:blur(14px);background:var(--panel-bg);
+    border:1px solid var(--panel-border);border-radius:14px;padding:12px 22px;
+    font-size:15px;line-height:1.5;box-shadow:0 8px 32px rgba(0,0,0,.45);
+    opacity:0;transform:translateY(8px);transition:.4s;
+  }
+  #caption .inner.show{opacity:1;transform:translateY(0)}
+  #caption .hi{color:var(--accent);font-weight:600}
+
+  #price-overlay{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    pointer-events:none;z-index:8;opacity:0;transition:opacity .8s;
+  }
+  #price-overlay.show{opacity:1}
+  #price-overlay .price{
+    font-size:min(9vw,110px);font-weight:900;letter-spacing:2px;
+    background:linear-gradient(180deg,#ffe9b0,#f5b942 55%,#b07a1a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 60px rgba(245,185,66,.35);
+  }
+  #price-overlay .label{font-size:16px;letter-spacing:6px;color:var(--muted);text-transform:uppercase;margin-top:4px}
+
+  #hint{position:fixed;bottom:18px;left:16px;font-size:11px;color:var(--muted);z-index:9;pointer-events:none;letter-spacing:1px;max-width:210px}
+  body.hide-ui .panel,
+  body.hide-ui #controls-row,
+  body.hide-ui #keys,
+  body.hide-ui #caption,
+  body.hide-ui #hint{opacity:0;pointer-events:none;transition:opacity .25s}
+
+  #keys{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10;
+    font-size:10.5px;color:var(--muted);letter-spacing:1px;pointer-events:none;
+    background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:9px;padding:6px 12px;
+    backdrop-filter:blur(14px)}
+  #keys b{color:var(--accent);font-weight:700}
+
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="panel" id="hud-title">
+  <h1>ANTILIA</h1>
+  <div class="sub">INTERACTIVE 3D &middot; MUMBAI</div>
+  <div class="stats">
+    <div class="stat"><b>27</b><span>Floors</span></div>
+    <div class="stat"><b>168+</b><span>Cars</span></div>
+    <div class="stat"><b>3</b><span>Helipads</span></div>
+    <div class="stat"><b>₹17K Cr</b><span>Price</span></div>
+  </div>
+</div>
+
+<div class="panel" id="scenes">
+  <h3>Script Scenes</h3>
+</div>
+
+<div class="panel" id="layers">
+  <h3>Layers</h3>
+</div>
+
+<div id="controls-row">
+  <button class="ctl-btn" id="btn-facade">Facade</button>
+  <button class="ctl-btn" id="btn-labels">Labels</button>
+  <button class="ctl-btn" id="btn-rotate">Auto-Rotate</button>
+  <button class="ctl-btn" id="btn-night">🌙 Night</button>
+</div>
+
+<div id="keys"><b>←/→</b> scenes &middot; <b>1–9,0</b> jump &middot; <b>F</b> facade &middot; <b>N</b> night &middot; <b>L</b> labels &middot; <b>R</b> rotate &middot; <b>H</b> hide UI</div>
+
+<div id="caption"><div class="inner" id="caption-inner"></div></div>
+<div id="hint">drag to rotate &middot; scroll to zoom &middot; right-drag to pan</div>
+
+<div id="price-overlay">
+  <div class="price">₹17,000 Crore</div>
+  <div class="label">The World's Most Expensive Home</div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Antilia — Reel Render</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#05080f;
+    font-family:'Segoe UI',system-ui,sans-serif;color:#fff}
+  #app{position:absolute;inset:0}
+  canvas{display:block}
+
+  /* everything except the composite canvas is hidden — the reel furniture is
+     drawn with Canvas2D in overlay.js so the export needs no compositor */
+  .panel,#controls-row,#keys,#hint,#caption,
+  #brand,#chip,#cap,#price,#bar,#vig{display:none !important}
+  #out{display:block;width:1080px;height:1920px}
+
+  /* ---------- reel furniture ---------- */
+  #brand{position:absolute;top:64px;left:0;right:0;text-align:center;z-index:5}
+  #brand .name{font-size:38px;font-weight:800;letter-spacing:14px;color:#f5b942;
+    text-shadow:0 4px 24px rgba(0,0,0,.7)}
+  #brand .sub{font-size:17px;letter-spacing:9px;color:rgba(255,255,255,.62);margin-top:8px}
+
+  #chip{position:absolute;top:174px;left:50%;transform:translateX(-50%);z-index:5;
+    background:rgba(245,185,66,.14);border:1.5px solid rgba(245,185,66,.55);
+    border-radius:100px;padding:11px 30px;font-size:23px;font-weight:700;
+    letter-spacing:4px;color:#f5b942;white-space:nowrap;
+    opacity:0;transition:none}
+
+  #cap{position:absolute;left:56px;right:56px;bottom:210px;z-index:5;text-align:center}
+  #cap .box{display:inline-block;background:rgba(6,10,18,.82);
+    border:1.5px solid rgba(255,255,255,.13);border-radius:26px;
+    padding:24px 32px;font-size:37px;line-height:1.4;font-weight:500;
+    box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  #cap b{color:#f5b942;font-weight:800}
+
+  #price{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;z-index:6;opacity:0}
+  /* scrim so the gold reads against the lit tower behind it */
+  #price::before{content:'';position:absolute;left:0;right:0;top:38%;height:24%;
+    background:radial-gradient(ellipse at 50% 50%, rgba(3,6,12,.93) 0%, rgba(3,6,12,.8) 45%, rgba(3,6,12,0) 78%)}
+  #price .amt,#price .lab{position:relative}
+  #price .amt{font-size:132px;font-weight:900;letter-spacing:2px;
+    background:linear-gradient(180deg,#fff0c4,#f5b942 52%,#a86f14);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 90px rgba(245,185,66,.4)}
+  #price .lab{font-size:25px;letter-spacing:11px;color:rgba(255,255,255,.72);
+    text-transform:uppercase;margin-top:12px}
+
+  /* progress bar along the bottom */
+  #bar{position:absolute;left:0;bottom:0;height:7px;background:#f5b942;width:0;z-index:7}
+
+  #vig{position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 42%, rgba(0,0,0,.55) 100%)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="vig"></div>
+
+<div id="brand"><div class="name">ANTILIA</div><div class="sub">MUMBAI</div></div>
+<div id="chip"></div>
+<div id="cap"><div class="box" id="capbox"></div></div>
+<div id="price"><div class="amt">₹17,000 Crore</div><div class="lab">World's Most Expensive Home</div></div>
+<div id="bar"></div>
+
+<!-- viewer UI skeleton: main.js writes into these, they stay hidden -->
+<div class="panel" id="hud-title"><h1></h1><div class="sub"></div><div class="stats"></div></div>
+<div class="panel" id="scenes"><h3></h3></div>
+<div class="panel" id="layers"><h3></h3></div>
+<div id="controls-row">
+  <button id="btn-facade"></button><button id="btn-labels"></button>
+  <button id="btn-rotate"></button><button id="btn-night"></button>
+</div>
+<div id="caption"><div class="inner" id="caption-inner"></div></div>
+<div id="keys"></div><div id="hint"></div>
+<div id="price-overlay"><div class="price"></div><div class="label"></div></div>
+
+<script>window.__FILM__ = true;</script>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+<script type="module" src="./main.js"></script>
+<script type="module" src="./film.js"></script>
+</body>
+</html>

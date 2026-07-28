@@ -1,0 +1,12 @@
+# Render intermediates — regenerate with `node render.mjs` (~2.5 min, 327 MB)
+frames/
+probe/
+render.log
+
+# Verification stills pulled back out of the finished mp4
+verify/
+
+node_modules/
+
+# The voiceover lives outside the project; pass it to build-reel.sh explicitly
+*.mp3
